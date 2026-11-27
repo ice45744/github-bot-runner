@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitBot Runner — แผงควบคุมรันบอทบน GitHub Actions</title>
+  <meta name="description" content="เว็บไซต์ควบคุม สั่งรัน หยุดบอท ดูสถานะและสร้างไฟล์ Workflow สำหรับรัน Discord Bot, Python, Node.js และบอททุกประเภทบน GitHub Actions ฟรี" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23161920'/%3E%3Cpath d='M9 11l6 5-6 5M17 21h6' stroke='%232ecc84' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>GitBot Runner</h1>
+          <span>แผงควบคุมบอทบน GitHub Actions</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <!-- Repository Selector -->
+        <div class="repo-picker" title="เลือก Repository ที่ต้องการควบคุมบอท">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <select id="repo-select" aria-label="เลือก Repository"></select>
+          <button type="button" id="btn-custom-repo" class="btn btn-ghost btn-sm btn-icon" title="พิมพ์ชื่อ owner/repo เอง">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" id="btn-refresh" class="btn btn-icon" title="รีเฟรชข้อมูล (R)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+
+        <button type="button" id="btn-theme" class="btn btn-icon" title="สลับโหมดมืด / สว่าง">
+          <svg id="icon-theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="icon-theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button type="button" id="btn-connect" class="account-btn">
+          <span class="account-dot demo" id="account-dot"></span>
+          <img id="account-avatar" class="account-avatar" alt="" style="display:none;" />
+          <span id="account-label">เชื่อมต่อ GitHub</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Demo Mode Notice Banner -->
+  <div id="demo-banner" class="mode-banner">
+    <div class="mode-banner-inner">
+      <div class="mode-banner-msg">
+        <span class="mode-tag">โหมดทดลอง</span>
+        <span>กำลังแสดงข้อมูลจำลองเพื่อให้ทดลองกดปุ่มรัน/หยุดบอทและสร้าง Workflow ได้ทันที — เชื่อมต่อ GitHub Token เพื่อสั่งรันบอทจริงใน Repo ของคุณ</span>
+      </div>
+      <button type="button" id="btn-banner-connect" class="btn btn-primary btn-sm">เชื่อมต่อ GitHub จริง</button>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <nav class="tabs-bar" aria-label="เมนูหลัก">
+    <div class="tabs-inner">
+      <div class="tab-list" role="tablist">
+        <button type="button" class="tab-btn" role="tab" id="tab-control" aria-selected="true" data-tab="control">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          ควบคุมบอท
+          <span class="tab-count tabular" id="badge-running-count">0</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-builder" aria-selected="false" data-tab="builder">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          สร้าง Workflow บอท
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-setup" aria-selected="false" data-tab="setup">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          Secrets &amp; คู่มือ
+        </button>
+      </div>
+
+      <div class="poll-control">
+        <label class="switch" title="อัปเดตสถานะบอทอัตโนมัติทุก 15 วินาที">
+          <input type="checkbox" id="toggle-auto-poll" checked />
+          <span class="switch-track"></span>
+          <span>อัปเดตอัตโนมัติ (15วิ)</span>
+        </label>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <!-- ==================== TAB 1: BOT CONTROL ==================== -->
+    <section id="panel-control" class="tab-panel active" role="tabpanel" aria-labelledby="tab-control">
+      <!-- Summary Metrics -->
+      <div class="metrics-strip">
+        <div class="metric-card">
+          <div class="metric-label">บอทที่กำลังทำงาน</div>
+          <div class="metric-value tabular" id="metric-active">0</div>
+          <div class="metric-sub" id="metric-active-sub">กำลังตรวจสอบ...</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Workflow ทั้งหมด</div>
+          <div class="metric-value tabular" id="metric-workflows">0</div>
+          <div class="metric-sub" id="metric-repo-name">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">อัตราการรันสำเร็จ</div>
+          <div class="metric-value tabular" id="metric-success-rate">—</div>
+          <div class="metric-sub" id="metric-runs-count">จากประวัติล่าสุด</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">อัปเดตล่าสุด</div>
+          <div class="metric-value tabular" id="metric-last-sync">—</div>
+          <div class="metric-sub" id="metric-branch-info">Branch: main</div>
+        </div>
+      </div>
+
+      <!-- Bot Workflows Grid -->
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">รายการบอท (Workflows)</h2>
+          <p class="section-subtitle">กดสั่งเริ่มหรือหยุดการทำงานของบอทแต่ละตัวได้ทันทีผ่าน GitHub Actions</p>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" id="btn-go-builder" class="btn btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            สร้าง Workflow บอทใหม่
+          </button>
+        </div>
+      </div>
+
+      <div id="workflows-grid" class="workflows-grid"></div>
+
+      <!-- Run History & Live Job Inspector -->
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">ประวัติการรัน &amp; ตรวจสอบสถานะ Jobs</h2>
+          <p class="section-subtitle">คลิกที่รายการด้านซ้ายเพื่อดูขั้นตอนการทำงาน (Steps) และสั่ง Rerun หรือ Cancel</p>
+        </div>
+      </div>
+
+      <div class="runs-layout">
+        <!-- Runs List -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3>ประวัติการรันล่าสุด</h3>
+            <div class="filter-pills" role="group" aria-label="กรองสถานะการรัน">
+              <button type="button" class="filter-pill active" data-filter="all">ทั้งหมด</button>
+              <button type="button" class="filter-pill" data-filter="active">กำลังรัน</button>
+              <button type="button" class="filter-pill" data-filter="success">สำเร็จ</button>
+              <button type="button" class="filter-pill" data-filter="failure">ล้มเหลว</button>
+            </div>
+          </div>
+          <div id="runs-list" class="runs-list"></div>
+        </div>
+
+        <!-- Run Inspector -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3 id="inspector-title">รายละเอียดการรัน</h3>
+            <span id="inspector-status-slot"></span>
+          </div>
+          <div id="inspector-body" class="inspector-body">
+            <div class="empty-state">
+              <h4>เลือกรายการรันด้านซ้าย</h4>
+              <p>ระบบจะแสดงรายละเอียด Job, ขั้นตอนที่กำลังทำงาน และลิงก์ไปยัง Log เต็มบน GitHub</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: WORKFLOW BUILDER ==================== -->
+    <section id="panel-builder" class="tab-panel" role="tabpanel" aria-labelledby="tab-builder">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">ตัวช่วยสร้างไฟล์ Workflow รันบอท</h2>
+          <p class="section-subtitle">เลือกเทมเพลต ปรับคำสั่งรันและ Secrets แล้วกดอัปโหลดเข้าโฟลเดอร์ <code class="inline-code">.github/workflows/</code> ใน Repo ได้ทันที</p>
+        </div>
+      </div>
+
+      <!-- Template Picker -->
+      <div id="template-strip" class="template-strip"></div>
+
+      <div class="builder-layout">
+        <!-- Form Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3>ตั้งค่า Workflow บอท</h3>
+            <span class="field-hint">อัปเดตโค้ด YAML อัตโนมัติ</span>
+          </div>
+          <div class="builder-form">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="wf-name">ชื่อ Workflow</label>
+                <input id="wf-name" class="input" type="text" placeholder="เช่น Discord Bot Runner" />
+              </div>
+              <div class="field">
+                <label for="wf-filename">ชื่อไฟล์ (.yml)</label>
+                <input id="wf-filename" class="input mono" type="text" placeholder="discord-bot.yml" />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="wf-runtime">ภาษา / Runtime</label>
+                <select id="wf-runtime" class="select">
+                  <option value="node-22">Node.js 22 (แนะนำสำหรับ Discord.js)</option>
+                  <option value="node-20">Node.js 20 LTS</option>
+                  <option value="python-3.12">Python 3.12 (แนะนำสำหรับ discord.py)</option>
+                  <option value="python-3.11">Python 3.11</option>
+                  <option value="go-1.23">Go 1.23</option>
+                  <option value="bash">Ubuntu Bash / กำหนดเอง</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wf-workdir">โฟลเดอร์โค้ดบอท</label>
+                <input id="wf-workdir" class="input mono" type="text" placeholder="." value="." />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="wf-install">คำสั่งติดตั้งแพ็กเกจ (เว้นว่างได้หากไม่ต้องติดตั้ง)</label>
+              <input id="wf-install" class="input mono" type="text" placeholder="npm ci || npm install" />
+            </div>
+
+            <div class="field">
+              <label for="wf-start">คำสั่งเริ่มรันบอท</label>
+              <input id="wf-start" class="input mono" type="text" placeholder="node index.js" />
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="wf-mode">โหมดการทำงาน</label>
+                <select id="wf-mode" class="select">
+                  <option value="manual">สั่งรันด้วยปุ่มบนเว็บ (workflow_dispatch)</option>
+                  <option value="auto-restart">รันต่อเนื่อง + รีสตาร์ทอัตโนมัติก่อนครบ 6 ชม.</option>
+                  <option value="cron">ตั้งเวลาอัตโนมัติ (Cron Schedule) + ปุ่มรัน</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wf-timeout">เวลาสูงสุดต่อรอบ (นาที)</label>
+                <input id="wf-timeout" class="input mono" type="number" min="5" max="355" value="345" />
+              </div>
+            </div>
+
+            <div class="field" id="cron-field-wrap" style="display:none;">
+              <label for="wf-cron">
+                <span>ตั้งเวลา Cron (UTC)</span>
+                <span class="field-hint">เช่น <code class="inline-code">0 */6 * * *</code> = ทุก 6 ชม.</span>
+              </label>
+              <div class="form-row-2">
+                <input id="wf-cron" class="input mono" type="text" value="0 */6 * * *" />
+                <select id="wf-cron-preset" class="select">
+                  <option value="">เลือกช่วงเวลาสำเร็จรูป...</option>
+                  <option value="*/15 * * * *">ทุก 15 นาที</option>
+                  <option value="0 * * * *">ทุก 1 ชั่วโมง</option>
+                  <option value="0 */6 * * *">ทุก 6 ชั่วโมง</option>
+                  <option value="0 0 * * *">วันละครั้ง (07:00 น. เวลาไทย)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="auto-restart-note" class="info-callout warn" style="display:none;">
+              <strong>โหมดรีสตาร์ทอัตโนมัติ:</strong> GitHub Actions จำกัดเวลาต่อ 1 Job ไม่เกิน 6 ชั่วโมง โหมดนี้จะสั่งปิดบอทอย่างนุ่มนวลก่อนครบเวลาและเรียก Workflow รอบใหม่ต่อทันที โดยต้องเพิ่ม Secret ชื่อ <code class="inline-code">GH_PAT</code> (Token ที่มีสิทธิ์ Actions/Workflow) ไว้ใน Repo ของคุณ
+            </div>
+
+            <!-- Secrets List Editor -->
+            <div class="field">
+              <label>
+                <span>ตัวแปรความลับ (GitHub Secrets) ที่ส่งเข้าบอท</span>
+                <button type="button" id="btn-add-secret-row" class="btn btn-sm">+ เพิ่มตัวแปร</button>
+              </label>
+              <div id="secrets-editor" class="secrets-editor"></div>
+              <span class="field-hint">โค้ดบอทสามารถอ่านค่าได้ผ่าน <code class="inline-code">process.env.DISCORD_TOKEN</code> หรือ <code class="inline-code">os.environ["DISCORD_TOKEN"]</code> โดยไม่เปิดเผย Token ในโค้ด</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live YAML Output Panel -->
+        <div class="panel code-panel">
+          <div class="panel-header">
+            <h3 class="mono" id="yaml-file-preview">.github/workflows/discord-bot-node.yml</h3>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button type="button" id="btn-copy-yaml" class="btn btn-sm">คัดลอก</button>
+              <button type="button" id="btn-download-yaml" class="btn btn-sm">ดาวน์โหลด</button>
+              <button type="button" id="btn-push-yaml" class="btn btn-primary btn-sm">อัปโหลดเข้า Repo</button>
+            </div>
+          </div>
+          <pre id="yaml-output" class="yaml-viewer"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SECRETS & GUIDE ==================== -->
+    <section id="panel-setup" class="tab-panel" role="tabpanel" aria-labelledby="tab-setup">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">จัดการ Secrets &amp; คู่มือการใช้งาน</h2>
+          <p class="section-subtitle">ตรวจสอบชื่อ Secret ใน Repository และขั้นตอนตั้งค่า Token อย่างปลอดภัย</p>
+        </div>
+        <a id="link-github-secrets" href="https://github.com" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+          เปิดหน้าเพิ่ม Secret บน GitHub ↗
+        </a>
+      </div>
+
+      <div class="setup-grid">
+        <!-- Repo Secrets Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Actions Secrets ใน Repo ปัจจุบัน</h3>
+            <span class="field-hint" id="secrets-count-label">0 รายการ</span>
+          </div>
+          <div id="secrets-list"></div>
+        </div>
+
+        <!-- Setup Guide Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3>เริ่มต้นใช้งานจริงใน 3 ขั้นตอน</h3>
+          </div>
+          <div class="guide-body">
+            <div class="guide-step">
+              <div class="step-num">1</div>
+              <div>
+                <h4>สร้าง GitHub Personal Access Token (PAT)</h4>
+                <p>
+                  ไปที่ <a href="https://github.com/settings/tokens/new?description=GitBot%20Runner&scopes=repo,workflow" target="_blank" rel="noopener noreferrer">GitHub Token Settings ↗</a>
+                  (Classic Token ให้ติ๊ก <code class="inline-code">repo</code> และ <code class="inline-code">workflow</code> หรือถ้าใช้ Fine-grained Token ให้เปิด <strong>Actions: Read &amp; Write</strong> และ <strong>Contents: Read &amp; Write</strong>) จากนั้นนำมากดปุ่ม <strong>เชื่อมต่อ GitHub</strong> ด้านบนขวา
+                </p>
+              </div>
+            </div>
+
+            <div class="guide-step">
+              <div class="step-num">2</div>
+              <div>
+                <h4>เพิ่ม Token ของบอทใน Repository Secrets</h4>
+                <p>
+                  ห้ามวาง <code class="inline-code">DISCORD_TOKEN</code> หรือ API Key ลงในไฟล์โค้ดโดยตรง! ให้เข้าไปที่ <strong>Settings → Secrets and variables → Actions → New repository secret</strong> แล้วสร้างชื่อให้ตรงกับใน Workflow (เช่น <code class="inline-code">DISCORD_TOKEN</code>)
+                </p>
+              </div>
+            </div>
+
+            <div class="guide-step">
+              <div class="step-num">3</div>
+              <div>
+                <h4>สร้าง Workflow แล้วกดสั่งรันบอทได้เลย</h4>
+                <p>
+                  ไปที่แท็บ <strong>สร้าง Workflow บอท</strong> เลือกเทมเพลตบอทของคุณ แล้วกด <strong>อัปโหลดเข้า Repo</strong> เพื่อสร้างไฟล์ใน <code class="inline-code">.github/workflows/</code> จากนั้นกลับมาแท็บ <strong>ควบคุมบอท</strong> เพื่อกดปุ่มเริ่มรันและดูสถานะสดๆ
+                </p>
+              </div>
+            </div>
+
+            <div class="info-callout">
+              <strong>ความปลอดภัย &amp; โควต้า GitHub Actions:</strong>
+              Token ที่คุณกรอกจะถูกเก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น และเชื่อมต่อตรงไปยัง <code class="inline-code">api.github.com</code> ไม่ผ่านเซิร์ฟเวอร์กลางใดๆ — สำหรับ <strong>Public Repository</strong> รันฟรีไม่จำกัดนาที ส่วน <strong>Private Repository</strong> มีโควต้าฟรี 2,000 นาที/เดือน (สูงสุด 6 ชั่วโมงต่อรอบการรัน)
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>GitBot Runner — Client-side GitHub Actions Bot Control Panel (รองรับ GitHub Pages 100%)</span>
+      <span>Token ของคุณทำงานเฉพาะบนเบราว์เซอร์นี้เท่านั้น</span>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL: CONNECT GITHUB ==================== -->
+  <div id="modal-connect" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-connect-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-connect-title">เชื่อมต่อบัญชี GitHub</h2>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-close-modal="modal-connect" aria-label="ปิด">✕</button>
+      </div>
+      <form id="form-connect">
+        <div class="modal-body">
+          <div class="info-callout">
+            ใช้ Personal Access Token (PAT) เพื่อสั่งรัน/หยุดบอทและอัปโหลดไฟล์ Workflow ผ่าน GitHub REST API โดยตรง (ไม่ส่ง Token ออกไปยังเซิร์ฟเวอร์อื่น)
+          </div>
+
+          <div class="field">
+            <label for="input-pat">
+              <span>GitHub Personal Access Token</span>
+              <a href="https://github.com/settings/tokens/new?description=GitBot%20Runner&scopes=repo,workflow" target="_blank" rel="noopener noreferrer" style="font-size:0.77rem;">สร้าง Token ใหม่ ↗</a>
+            </label>
+            <input id="input-pat" class="input mono" type="password" placeholder="ghp_xxxxxxxxxxxx หรือ github_pat_xxxx" autocomplete="off" required />
+            <span class="field-hint">สิทธิ์ที่ต้องมี: <code class="inline-code">repo</code> และ <code class="inline-code">workflow</code></span>
+          </div>
+
+          <div class="field">
+            <label for="input-default-repo">Repository เริ่มต้น (ไม่บังคับ)</label>
+            <input id="input-default-repo" class="input mono" type="text" placeholder="username/my-bot-repo" />
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="input-remember-token" checked />
+            <span class="switch-track"></span>
+            <span style="font-size:0.84rem; color:var(--text-secondary);">จำ Token ไว้ในเบราว์เซอร์นี้ (ปิดหากใช้งานเครื่องสาธารณะ)</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-switch-demo" class="btn btn-ghost" style="margin-right:auto;">กลับไปโหมดทดลอง</button>
+          <button type="button" class="btn" data-close-modal="modal-connect">ยกเลิก</button>
+          <button type="submit" id="btn-submit-connect" class="btn btn-primary">เชื่อมต่อเลย</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DISPATCH WORKFLOW ==================== -->
+  <div id="modal-dispatch" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-dispatch-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-dispatch-title">สั่งเริ่มรันบอท</h2>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-close-modal="modal-dispatch" aria-label="ปิด">✕</button>
+      </div>
+      <form id="form-dispatch">
+        <div class="modal-body">
+          <div class="field">
+            <label>Workflow ที่เลือก</label>
+            <div id="dispatch-wf-name" style="font-weight:600; font-size:0.95rem;">—</div>
+            <div id="dispatch-wf-path" class="mono" style="font-size:0.78rem; color:var(--text-muted);">—</div>
+          </div>
+
+          <div class="field">
+            <label for="dispatch-branch">เลือก Branch ที่จะรัน</label>
+            <select id="dispatch-branch" class="select mono"></select>
+          </div>
+
+          <div class="field">
+            <label for="dispatch-note">หมายเหตุ / Input (run_note — ไม่บังคับ)</label>
+            <input id="dispatch-note" class="input" type="text" placeholder="เช่น เริ่มบอทรอบเย็น" />
+            <span class="field-hint">จะส่งค่านี้เฉพาะเมื่อกรอกข้อความ (Workflow ที่ไม่ได้รับ input ให้เว้นว่างไว้)</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modal-dispatch">ยกเลิก</button>
+          <button type="submit" id="btn-confirm-dispatch" class="btn btn-primary">เริ่มรันบอททันที</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CUSTOM REPO ==================== -->
+  <div id="modal-custom-repo" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-repo-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-repo-title">ระบุ Repository ด้วยตนเอง</h2>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-close-modal="modal-custom-repo" aria-label="ปิด">✕</button>
+      </div>
+      <form id="form-custom-repo">
+        <div class="modal-body">
+          <div class="field">
+            <label for="input-manual-repo">ชื่อ Repository (รูปแบบ owner/repo)</label>
+            <input id="input-manual-repo" class="input mono" type="text" placeholder="เช่น ice45744/d-bot" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modal-custom-repo">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">เปิด Repository</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
